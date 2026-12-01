@@ -782,7 +782,7 @@ local Theme = {
     OutdatedCol  = Color3.fromRGB(255, 155, 72),
     Text         = Color3.fromRGB(248, 244, 255),
     Muted        = Color3.fromRGB(166, 152, 188),
-    Stroke       = Color3.fromRGB(84, 52, 118),
+    Stroke       = Color3.fromRGB(118, 78, 162),
 }
 
 local UILib = {}
@@ -794,7 +794,7 @@ do
         return inst
     end
     function UILib.corner(p, r) return UILib.new("UICorner", {CornerRadius = r or UDim.new(0, 8)}, p) end
-    function UILib.stroke(p, col, th, tr) return UILib.new("UIStroke", {Color = col or Theme.Stroke, Thickness = th or 1, Transparency = tr or 0}, p) end
+    function UILib.stroke(p, col, th, tr) return UILib.new("UIStroke", {Color = col or Theme.Stroke, Thickness = th or 1, Transparency = tr or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, p) end
     function UILib.gradient(p, c1, c2, rot) return UILib.new("UIGradient", {Color = ColorSequence.new(c1, c2), Rotation = rot or 0}, p) end
 
     function UILib.attachPressSpring(btn)
@@ -886,37 +886,39 @@ do
             return b
         end
 
-        local function createToggle(parent, pageTag, labelText, key, exclusiveGroup, onToggle, descText)
+        local function createDivider(parent)
+            return UILib.new("Frame", {
+                Size = UDim2.new(1, -6, 0, 1),
+                BackgroundColor3 = Theme.Stroke,
+                BackgroundTransparency = 0.25,
+                BorderSizePixel = 0,
+                LayoutOrder = nextOrder(),
+                ZIndex = 4,
+            }, parent)
+        end
+
+        local function createToggle(parent, pageTag, labelText, key, exclusiveGroup, onToggle)
             local ord = nextOrder()
-            local hasDesc = (descText ~= nil and descText ~= "")
-            local rowH = hasDesc and 36 or 26
             local row = UILib.new("TextButton", {
-                Size = UDim2.new(1, -6, 0, rowH), BackgroundColor3 = Theme.Card,
+                Size = UDim2.new(1, -6, 0, 26), BackgroundColor3 = Theme.Card,
                 BackgroundTransparency = 0, BorderSizePixel = 0,
                 Text = "", AutoButtonColor = false, LayoutOrder = ord, ZIndex = 4,
             }, parent)
             UILib.corner(row, UDim.new(0, 6))
-            local rowStroke = UILib.stroke(row, Config[key] and Theme.SakuraPink or Theme.Stroke, 1.1, Config[key] and 0.25 or 0.55)
+            local rowStroke = UILib.stroke(row, Config[key] and Theme.SakuraPink or Theme.Stroke, 1.15, Config[key] and 0.12 or 0.28)
 
             UILib.new("TextLabel", {
-                Size = UDim2.new(1, -54, 0, hasDesc and 17 or rowH), Position = UDim2.fromOffset(9, hasDesc and 3 or 0),
+                Size = UDim2.new(1, -54, 1, 0), Position = UDim2.fromOffset(9, 0),
                 BackgroundTransparency = 1, Text = labelText, TextColor3 = Theme.Text, Font = Enum.Font.GothamSemibold,
                 TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
             }, row)
-            if hasDesc then
-                UILib.new("TextLabel", {
-                    Size = UDim2.new(1, -54, 0, 13), Position = UDim2.fromOffset(9, 19), BackgroundTransparency = 1,
-                    Text = descText, TextColor3 = Theme.Muted, Font = Enum.Font.GothamMedium, TextSize = 8,
-                    TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
-                }, row)
-            end
 
             local pill = UILib.new("Frame", {
                 Size = UDim2.fromOffset(34, 16), Position = UDim2.new(1, -41, 0.5, -8),
                 BackgroundColor3 = Config[key] and Theme.SwitchOn or Theme.SwitchOff, BorderSizePixel = 0, ZIndex = 5,
             }, row)
             UILib.corner(pill, UDim.new(1, 0))
-            local pillStroke = UILib.stroke(pill, Config[key] and Theme.SakuraPink or Theme.Stroke, 1, Config[key] and 0.2 or 0.55)
+            local pillStroke = UILib.stroke(pill, Config[key] and Theme.SakuraPink or Theme.Stroke, 1, Config[key] and 0.12 or 0.30)
             local knob = UILib.new("Frame", {
                 Size = UDim2.fromOffset(12, 12), Position = Config[key] and UDim2.fromOffset(20, 2) or UDim2.fromOffset(2, 2),
                 BackgroundColor3 = Theme.Text, BorderSizePixel = 0, ZIndex = 6,
@@ -931,9 +933,9 @@ do
                 end
                 Config[key] = state
                 rowStroke.Color = state and Theme.SakuraPink or Theme.Stroke
-                rowStroke.Transparency = state and 0.25 or 0.55
+                rowStroke.Transparency = state and 0.12 or 0.28
                 pillStroke.Color = state and Theme.SakuraPink or Theme.Stroke
-                pillStroke.Transparency = state and 0.20 or 0.55
+                pillStroke.Transparency = state and 0.12 or 0.30
                 TweenService:Create(pill, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundColor3 = state and Theme.SwitchOn or Theme.SwitchOff}):Play()
                 TweenService:Create(knob, TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = state and UDim2.fromOffset(20, 2) or UDim2.fromOffset(2, 2)}):Play()
                 if onToggle then onToggle(state, silent) end
@@ -944,7 +946,7 @@ do
 
         local function createNumberInput(parent, labelText, key, minV, maxV, allowInf, onChange, allowNaN, customFormatFn)
             local row = UILib.new("Frame", {Size = UDim2.new(1, -6, 0, 26), BackgroundColor3 = Theme.Card, BackgroundTransparency = 0, BorderSizePixel = 0, LayoutOrder = nextOrder(), ZIndex = 4}, parent)
-            UILib.corner(row, UDim.new(0, 6)); UILib.stroke(row, Theme.Stroke, 1, 0.55)
+            UILib.corner(row, UDim.new(0, 6)); UILib.stroke(row, Theme.Stroke, 1.15, 0.28)
             UILib.new("TextLabel", {
                 Size = UDim2.new(1, -104, 1, 0), Position = UDim2.fromOffset(9, 0), BackgroundTransparency = 1,
                 Text = labelText, TextColor3 = Theme.Text, Font = Enum.Font.GothamSemibold, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5,
@@ -986,7 +988,7 @@ do
             return input
         end
 
-        return createStatusLabel, createSmallBtn, createToggle, createNumberInput
+        return createStatusLabel, createSmallBtn, createToggle, createNumberInput, createDivider
     end
 
     function UILib.createMainChrome(UI, myGen, fullW, fullH, minH)
@@ -1004,14 +1006,14 @@ do
             BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, Visible = true, Active = true,
         }, UI.GUI)
         UILib.corner(UI.Main, UDim.new(0, 12))
-        UILib.stroke(UI.Main, Theme.Stroke, 1.5, 0.15)
+        UILib.stroke(UI.Main, Theme.SakuraPink, 1.5, 0.20)
 
         local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
         UI.BaseWindowScale = M.min(vp.X, vp.Y) < 540 and M.clamp(M.min(vp.X, vp.Y) / 498, 0.72, 1) or 1
         UI.MainScale = UILib.new("UIScale", {Scale = UI.BaseWindowScale * 0.92}, UI.Main)
         TweenService:Create(UI.MainScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = UI.BaseWindowScale}):Play()
 
-        local CyberAccentLine = UILib.new("Frame", {Size = UDim2.new(1, -24, 0, 1), Position = UDim2.fromOffset(12, 34), BackgroundColor3 = Theme.Stroke, BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 6}, UI.Main)
+        local CyberAccentLine = UILib.new("Frame", {Size = UDim2.new(1, -24, 0, 1), Position = UDim2.fromOffset(12, 34), BackgroundColor3 = Theme.SakuraPink, BackgroundTransparency = 0.30, BorderSizePixel = 0, ZIndex = 6}, UI.Main)
 
         local Header = UILib.new("Frame", {Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 5}, UI.Main)
         UILib.corner(Header, UDim.new(0, 12))
@@ -1065,7 +1067,7 @@ do
         }, Core.track)
 
         UI.TabBar = UILib.new("Frame", {Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 39), BackgroundColor3 = Theme.TabBar, BorderSizePixel = 0, ZIndex = 2}, UI.Main)
-        UILib.corner(UI.TabBar, UDim.new(0, 7)); UILib.stroke(UI.TabBar, Theme.Stroke, 1, 0.35)
+        UILib.corner(UI.TabBar, UDim.new(0, 7)); UILib.stroke(UI.TabBar, Theme.Stroke, 1.15, 0.18)
 
         local ActiveTabPill = UILib.new("Frame", {Size = UDim2.new(1 / 5, -4, 1, -4), Position = UDim2.fromOffset(2, 2), BackgroundColor3 = Theme.TabPill, BorderSizePixel = 0, ZIndex = 3}, UI.TabBar)
         UILib.corner(ActiveTabPill, UDim.new(0, 5))
@@ -1077,7 +1079,7 @@ do
             Size = UDim2.new(1, -16, 1, -78), Position = UDim2.fromOffset(8, 71),
             BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 2,
         }, UI.Main)
-        UILib.corner(UI.Content, UDim.new(0, 9)); UILib.stroke(UI.Content, Theme.Stroke, 1, 0.4)
+        UILib.corner(UI.Content, UDim.new(0, 9)); UILib.stroke(UI.Content, Theme.Stroke, 1.15, 0.18)
 
         MinBtn.MouseButton1Click:Connect(function()
             Core.playMeowSFX()
@@ -8085,6 +8087,7 @@ do
         UI.durAvgLine = createStatusLabel(P, "Dura Ø: --/s | --/m | --/h | --/d | --/w | --/mo | --/y", Theme.Text, false, 8)
         createSmallBtn(P, "Reset Calcs", Theme.Red, Telemetry.resetStrength)
         UI.recSpeedLabel = createStatusLabel(P, "Mode: Default (468/s) | Anti-Lag: ON | Limiter: LOCKED", Theme.CyberCyan, false, 9)
+        ctx.createDivider(P)
 
         local OVERLORD_MODES = {
             {name = "Default",      label = "Default (468)",      rate = 468},
@@ -8125,9 +8128,9 @@ do
             end
         end
 
-        createToggle(P, "Strength", "Auto Reps", "AutoRep", REP_GROUP, onRepChanged, "automaticly reps for you")
-        createToggle(P, "Strength", "AI Auto Fast Reps", "AIFastRep", REP_GROUP, onRepChanged, "adaptive ping & FPS governed fast reps")
-        createToggle(P, "Strength", "Fast Reps (Uses Set Speed / Mode)", "FastRep", REP_GROUP, onRepChanged, "runs exact typed Rep Speed or selected Overlord Mode")
+        createToggle(P, "Strength", "Auto Reps", "AutoRep", REP_GROUP, onRepChanged)
+        createToggle(P, "Strength", "AI Auto Fast Reps", "AIFastRep", REP_GROUP, onRepChanged)
+        createToggle(P, "Strength", "Fast Reps", "FastRep", REP_GROUP, onRepChanged)
 
         local overlordOpen = false
         local OverlordToggleBtn = UILib.new("TextButton", {
@@ -8226,7 +8229,7 @@ do
         createToggle(P, "Strength", "Anti-Lag Popups & VFX Shield", "RepAntiLag", nil, function(on)
             Perf.syncRepPopupShield()
             if on then task.defer(Perf.sweepRepPopups) end
-        end, "eliminates Strength, Durability/Endurance & Agility popup lag at extreme rep speeds")
+        end)
 
         local function applyTypedRepSpeed(rawText, isFinalCommit)
             local parsed = Core.parseSmartInput(rawText)
@@ -8265,7 +8268,7 @@ do
             return nil
         end
 
-        UI.repSpeedInput = createNumberInput(P, "Set Rep Speed (Default: 468 | 100% = Open)", "RepSpeed", 1, nil, true, function()
+        UI.repSpeedInput = createNumberInput(P, "Set Rep Speed", "RepSpeed", 1, nil, true, function()
             Runtime.SessionTokens.rep += 1; Core.forceKillAllRepWorkers()
             Runtime.RepGateOpen = (Config.AutoRep or Config.AIFastRep or Config.FastRep)
         end, false, function(valOrParsed)
@@ -8303,7 +8306,8 @@ do
         UI.rebProgLine   = createStatusLabel(P, "Next Rebirth: 0% (0 / 25K Str) | ETA: --", Theme.CyberCyan, false, 8)
         UI.rebAvgLine    = createStatusLabel(P, "Average: --/7s | --/h | --/d | --/w | --/mo | --/y", Theme.Text, false, 8)
         createSmallBtn(P, "Reset Calcs", Theme.Red, Telemetry.resetRebirth)
-        createToggle(P, "Rebirth", "Auto Rebirth (7.00s Free Pace · +1s Delay)", "AutoRebirth", nil, function(state)
+        ctx.createDivider(P)
+        createToggle(P, "Rebirth", "Auto Rebirth", "AutoRebirth", nil, function(state)
             Runtime.SessionTokens.reb += 1
             Telemetry.rebCycleDuration = LEGIT_GAMEPASS_REBIRTH_COOLDOWN
             if state and Telemetry.enforceRebirthTarget(Telemetry.getStatNum("Rebirths"), true) then
@@ -8311,7 +8315,7 @@ do
             end
             task.defer(Remotes.refresh, false)
         end)
-        createToggle(P, "Rebirth", "Threshold Guard (Wait Until Str Ready)", "SmartRebirthGuard", nil, nil)
+        createToggle(P, "Rebirth", "Threshold Guard", "SmartRebirthGuard", nil, nil)
         createToggle(P, "Rebirth", "Target Rebirth", "RebirthTargetEnabled", nil, function(state)
             if state then
                 Telemetry.gamepassAutoRebDisabled = false
@@ -8320,7 +8324,7 @@ do
                 Telemetry.rebTargetReached = false
                 Telemetry.gamepassAutoRebDisabled = false
             end
-        end, "stops Auto Rebirth & gamepass Auto Rebirth once target is met")
+        end)
 
         local programmaticTargetEdit = false
         local function formatRebTarget(n)
@@ -8354,7 +8358,7 @@ do
             return nil
         end
 
-        UI.rebTargetInput = createNumberInput(P, "Rebirth Target (0 - Googol | Inf)", "RebirthTargetValue", 0, nil, true, function()
+        UI.rebTargetInput = createNumberInput(P, "Rebirth Target", "RebirthTargetValue", 0, nil, true, function()
             if Config.RebirthTargetEnabled then
                 Telemetry.enforceRebirthTarget(Telemetry.getStatNum("Rebirths"), true)
             end
@@ -8389,6 +8393,7 @@ do
         UI.punRuntime = createStatusLabel(P, "Runtime: 0d 0h 0m 0s", Theme.Text, false, 9)
         UI.punValLine = createStatusLabel(P, "Punches: 0 | Rate: 0/s", Theme.Text, false, 9)
         createSmallBtn(P, "Reset Calcs", Theme.Red, Telemetry.resetPunch)
+        ctx.createDivider(P)
 
         local function onPunchChanged()
             Runtime.SessionTokens.pun += 1
@@ -8401,10 +8406,10 @@ do
             end
         end
 
-        createToggle(P, "Punch", "Auto Punch", "AutoPunch", nil, onPunchChanged, "turbo alternating punch + anti-twist smooth animation")
+        createToggle(P, "Punch", "Auto Punch", "AutoPunch", nil, onPunchChanged)
         createToggle(P, "Punch", "Freeze Character", "FreezeCharacter", nil, function(on)
             CharPhysics.applyFreeze(on)
-        end, "locks character firmly in place (toggle on/off anytime)")
+        end)
     end
 
     function UIBuilders.Boss(P, ctx)
@@ -8423,6 +8428,7 @@ do
         UI.bossChargeLine  = createStatusLabel(P, "Charge Tracker: Watching... | Skills: 0 · Ults: 0", Theme.Yellow, false, 9)
         UI.bossKillsLine   = createStatusLabel(P, "Bosses Killed: 0", Theme.SakuraSoft, false, 9)
         createSmallBtn(P, "Reset Calcs", Theme.Red, BossEngine.resetStats)
+        ctx.createDivider(P)
 
         local selectorOpen = true
         local SelectorToggleBtn = UILib.new("TextButton", {
@@ -8491,7 +8497,7 @@ do
             refreshBossChoiceHighlights()
         end)
 
-        createToggle(P, "Boss", "Auto Kill Boss (Auto Evade + Fast Punch)", "AutoKillBoss", nil, function(on)
+        createToggle(P, "Boss", "Auto Kill Boss", "AutoKillBoss", nil, function(on)
             Runtime.SessionTokens.boss += 1
             BossEngine.evadingAOE = false
             BossEngine.evadeHoldCF = nil
@@ -8532,7 +8538,7 @@ do
                 end
                 Combat.restoreJoints()
             end
-        end, "targets live bosses, evades detected attacks at floor level, then resumes punching")
+        end)
     end
 
     function UIBuilders.Settings(P, ctx, onRefresh, onKill)
@@ -8540,26 +8546,27 @@ do
             ctx.UI, ctx.createStatusLabel, ctx.createToggle, ctx.nextOrder
         UI.setCopyLabel = createStatusLabel(P, "Copy Target: " .. Remotes.copyProfile, Theme.CyberCyan, false, 9)
         UI.setAfkLabel  = createStatusLabel(P, Config.AntiAFK and "Anti-AFK: ACTIVE (Protected · 0 kicks blocked)" or "Anti-AFK: OFF (Idle kick unprotected)", Config.AntiAFK and Theme.Green or Theme.Yellow, true, 9)
+        ctx.createDivider(P)
 
-        createToggle(P, "Settings", "🛡️ Anti-AFK (Prevent 20m Idle Kick)", "AntiAFK", nil, function(on)
+        createToggle(P, "Settings", "🛡️ Anti-AFK", "AntiAFK", nil, function(on)
             if UI.setAfkLabel then
                 UI.setAfkLabel.Text = on
                     and M.fmtStr("Anti-AFK: ACTIVE (Protected · %d kicks blocked)", Runtime.antiAfkBlocked)
                     or "Anti-AFK: OFF (Idle kick unprotected)"
                 UI.setAfkLabel.TextColor3 = on and Theme.Green or Theme.Yellow
             end
-        end, "blocks Roblox 20m idle disconnect via VirtualUser + periodic keepalive")
+        end)
 
         local realName = (Player.DisplayName and Player.DisplayName ~= "") and Player.DisplayName or Player.Name
         local drawerOpen = false
         local HideBtn = UILib.new("TextButton", {
             Size = UDim2.new(1, -6, 0, 28), BackgroundColor3 = Theme.Card,
             BackgroundTransparency = 0,
-            Text = Config.HideNameEnabled and ("🎭 Hide Name: " .. Config.HideNameAlias .. "  v") or "🎭 Hide Name: OFF (Click to Choose)  v",
+            Text = Config.HideNameEnabled and ("🎭 Hide Name: " .. Config.HideNameAlias .. "  v") or "🎭 Hide Name  v",
             TextColor3 = Config.HideNameEnabled and Theme.SakuraPink or Theme.Text, Font = Enum.Font.GothamBold, TextSize = 10, LayoutOrder = nextOrder(), ZIndex = 4,
         }, P)
         UILib.corner(HideBtn, UDim.new(0, 7))
-        local hideStroke = UILib.stroke(HideBtn, Config.HideNameEnabled and Theme.SakuraPink or Theme.Stroke, 1.1, Config.HideNameEnabled and 0.25 or 0.55)
+        local hideStroke = UILib.stroke(HideBtn, Config.HideNameEnabled and Theme.SakuraPink or Theme.Stroke, 1.15, Config.HideNameEnabled and 0.12 or 0.28)
         UILib.attachPressSpring(HideBtn)
 
         local Drawer = UILib.new("Frame", {Size = UDim2.new(1, -6, 0, 28), BackgroundColor3 = Theme.BgGlass, BackgroundTransparency = 0, BorderSizePixel = 0, Visible = false, LayoutOrder = nextOrder(), ZIndex = 4}, P)
@@ -8576,7 +8583,7 @@ do
 
         local function refreshHideUi()
             hideStroke.Color = Config.HideNameEnabled and Theme.SakuraPink or Theme.Stroke
-            hideStroke.Transparency = Config.HideNameEnabled and 0.25 or 0.55
+            hideStroke.Transparency = Config.HideNameEnabled and 0.12 or 0.28
             if Config.HideNameEnabled then
                 HideBtn.Text = M.fmtStr("🎭 Hide Name: %s  %s", Config.HideNameAlias, drawerOpen and "^" or "v")
                 HideBtn.TextColor3 = Theme.SakuraPink
@@ -8584,7 +8591,7 @@ do
                 BtnJp.BackgroundColor3 = (Config.HideNameAlias == "アノニマス") and Theme.TabPill or Color3.fromRGB(48, 28, 74)
                 BtnReal.BackgroundColor3 = Color3.fromRGB(28, 52, 64)
             else
-                HideBtn.Text = M.fmtStr("🎭 Hide Name: %s (Original)  %s", realName, drawerOpen and "^" or "v")
+                HideBtn.Text = M.fmtStr("🎭 Hide Name  %s", drawerOpen and "^" or "v")
                 HideBtn.TextColor3 = Theme.Text
                 BtnEn.BackgroundColor3 = Color3.fromRGB(48, 28, 74); BtnJp.BackgroundColor3 = Color3.fromRGB(48, 28, 74); BtnReal.BackgroundColor3 = Theme.TabPill
             end
@@ -8594,11 +8601,11 @@ do
         BtnJp.MouseButton1Click:Connect(function() Core.playMeowSFX(); Config.HideNameEnabled = true; Config.HideNameAlias = "アノニマス"; refreshHideUi(); Visuals.refreshHideNames() end)
         BtnReal.MouseButton1Click:Connect(function() Core.playMeowSFX(); Config.HideNameEnabled = false; Visuals.restoreHiddenNames(); refreshHideUi() end)
 
-        local RefreshBtn = UILib.new("TextButton", {Size = UDim2.new(1, -6, 0, 30), BackgroundColor3 = Color3.fromRGB(48, 28, 74), Text = "🔄 Refresh Script (Reset All OFF & Reload Clean)", TextColor3 = Theme.Text, Font = Enum.Font.GothamBold, TextSize = 10, LayoutOrder = nextOrder(), ZIndex = 4}, P)
-        UILib.corner(RefreshBtn, UDim.new(0, 7)); UILib.stroke(RefreshBtn, Theme.CyberCyan, 1); UILib.attachPressSpring(RefreshBtn)
+        local RefreshBtn = UILib.new("TextButton", {Size = UDim2.new(1, -6, 0, 28), BackgroundColor3 = Color3.fromRGB(48, 28, 74), Text = "🔄 Refresh Script", TextColor3 = Theme.Text, Font = Enum.Font.GothamBold, TextSize = 10, LayoutOrder = nextOrder(), ZIndex = 4}, P)
+        UILib.corner(RefreshBtn, UDim.new(0, 7)); UILib.stroke(RefreshBtn, Theme.CyberCyan, 1.1, 0.20); UILib.attachPressSpring(RefreshBtn)
 
-        local KillBtn = UILib.new("TextButton", {Size = UDim2.new(1, -6, 0, 30), BackgroundColor3 = Theme.Red, Text = "💀 Kill Switch (Turn Off All & Unload)", TextColor3 = Theme.Text, Font = Enum.Font.GothamBold, TextSize = 10, LayoutOrder = nextOrder(), ZIndex = 4}, P)
-        UILib.corner(KillBtn, UDim.new(0, 7)); UILib.attachPressSpring(KillBtn)
+        local KillBtn = UILib.new("TextButton", {Size = UDim2.new(1, -6, 0, 28), BackgroundColor3 = Theme.Red, Text = "💀 Kill Switch", TextColor3 = Theme.Text, Font = Enum.Font.GothamBold, TextSize = 10, LayoutOrder = nextOrder(), ZIndex = 4}, P)
+        UILib.corner(KillBtn, UDim.new(0, 7)); UILib.stroke(KillBtn, Theme.Red, 1.1, 0.25); UILib.attachPressSpring(KillBtn)
 
         UI.KillConfirmTab = UILib.new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(9, 7, 15), BackgroundTransparency = 0.05, Visible = false, Active = true, ZIndex = 50}, UI.Main)
         UILib.corner(UI.KillConfirmTab, UDim.new(0, 12))
@@ -8632,7 +8639,7 @@ local function buildUI(onRefresh, onKill)
 
     local orderIdx = 0
     local function nextOrder() orderIdx += 1; return orderIdx end
-    local createStatusLabel, createSmallBtn, createToggle, createNumberInput = UILib.createControlFactory(Setters, nextOrder)
+    local createStatusLabel, createSmallBtn, createToggle, createNumberInput, createDivider = UILib.createControlFactory(Setters, nextOrder)
 
     switchTab("Strength")
     local ctx = {
@@ -8643,6 +8650,7 @@ local function buildUI(onRefresh, onKill)
         createSmallBtn = createSmallBtn,
         createToggle = createToggle,
         createNumberInput = createNumberInput,
+        createDivider = createDivider,
     }
     for _, spec in ipairs({
         {"Strength", UIBuilders.Strength},
